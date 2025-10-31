@@ -1,0 +1,219 @@
+7 : Pipes 
+
+#include <stdio.h>
+#include <unistd.h>
+
+int main() {
+    int fd[2];
+    pipe(fd);
+    if (fork() == 0) {
+        close(fd[0]);
+        write(fd[1], "Hello from child\n", 17);
+        close(fd[1]);
+    } else {
+        char buffer[50];
+        close(fd[1]);
+        read(fd[0], buffer, sizeof(buffer));
+        printf("Parent received: %s", buffer);
+        close(fd[0]);
+    }
+    return 0;
+}
+
+8 : Shared Memory
+
+#include <stdio.h>
+#include <sys/ipc.h>
+#include <sys/shm.h>
+#include <string.h>
+
+int main() {
+    key_t key = ftok("shmfile",65);
+    int shmid = shmget(key,1024,0666|IPC_CREAT);
+    char *str = (char*) shmat(shmid,(void*)0,0);
+    strcpy(str, "Shared memory example");
+    printf("Data written: %s\n", str);
+    shmdt(str);
+    return 0;
+}
+
+
+9 : Kernel Structure 
+
+#include <stdio.h>
+
+int main() {
+    // Step 1: Open all six files
+    FILE *f1 = fopen("/proc/version", "r");      // Kernel version info
+    FILE *f2 = fopen("/proc/meminfo", "r");      // Memory info
+    FILE *f3 = fopen("/proc/cpuinfo", "r");      // CPU info
+    FILE *f4 = fopen("/proc/uptime", "r");       // System uptime
+    FILE *f5 = fopen("/proc/modules", "r");      // Loaded kernel modules
+    FILE *f6 = fopen("/proc/filesystems", "r");  // Supported filesystems
+
+    // Step 2: Check if all files opened successfully
+    if (f1 == NULL || f2 == NULL || f3 == NULL || f4 == NULL || f5 == NULL || f6 == NULL) {
+        printf("Error opening one or more /proc files.\n");
+        return 1;
+    }
+
+    // Step 3: Read first few lines from each file
+    char buffer[256], buffer1[256], buffer2[256], buffer3[256], buffer4[256], buffer5[256];
+
+    fgets(buffer, sizeof(buffer), f1);   // version
+    fgets(buffer1, sizeof(buffer1), f2); // meminfo
+    fgets(buffer2, sizeof(buffer2), f3); // cpuinfo
+    fgets(buffer3, sizeof(buffer3), f4); // uptime
+    fgets(buffer4, sizeof(buffer4), f5); // modules
+    fgets(buffer5, sizeof(buffer5), f6); // filesystems
+
+    // Step 4: Display output
+    printf("==================================================\n");
+    printf("            KERNEL STRUCTURE INFORMATION          \n");
+    printf("==================================================\n");
+
+    printf("1. Kernel Version Information:\n%s", buffer);
+    printf("--------------------------------------------------\n");
+
+    printf("2. Memory Information:\n%s", buffer1);
+    printf("--------------------------------------------------\n");
+
+    printf("3. CPU Information:\n%s", buffer2);
+    printf("--------------------------------------------------\n");
+
+    printf("4. System Uptime:\n%s", buffer3);
+    printf("--------------------------------------------------\n");
+
+    printf("5. Loaded Kernel Modules:\n%s", buffer4);
+    printf("--------------------------------------------------\n");
+
+    printf("6. Supported File Systems:\n%s", buffer5);
+    printf("--------------------------------------------------\n");
+
+    // Step 5: Close all files
+    fclose(f1);
+    fclose(f2);
+    fclose(f3);
+    fclose(f4);
+    fclose(f5);
+    fclose(f6);
+
+    return 0;
+}
+
+10 : Memory Addressing
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <stdint.h>
+
+#define PAGE_SIZE 4096ULL
+#define ENTRY_SIZE 8
+
+// Function to translate virtual address to physical
+unsigned long long virt_to_phys(void *vaddr) {
+    int fd = open("/proc/self/pagemap", O_RDONLY);
+    if (fd < 0) {
+        perror("Error opening /proc/self/pagemap");
+        exit(1);
+    }
+
+    unsigned long long virt_addr = (unsigned long)vaddr;
+    unsigned long long offset = (virt_addr / PAGE_SIZE) * ENTRY_SIZE;
+
+    unsigned long long entry;
+    lseek(fd, offset, SEEK_SET);
+    read(fd, &entry, sizeof(entry));
+    close(fd);
+
+    unsigned long long pfn = entry & ((1ULL << 55) - 1);
+    if (pfn == 0)
+        return 0; // Not mapped
+
+    unsigned long long phys_addr = (pfn * PAGE_SIZE) + (virt_addr % PAGE_SIZE);
+    return phys_addr;
+}
+
+// Global variable
+int global_var = 10;
+
+int main() {
+    int local_var = 20;
+    int *heap_var = (int*) malloc(sizeof(int));
+    *heap_var = 30;
+
+    printf("=====================================================\n");
+    printf("Logical (Virtual) and Physical Addresses\n");
+    printf("=====================================================\n");
+
+    printf("Global Variable:\n");
+    printf("  Virtual Address : %p\n", (void*)&global_var);
+    printf("  Physical Address: 0x%llx\n\n", virt_to_phys(&global_var));
+
+    printf("Local Variable:\n");
+    printf("  Virtual Address : %p\n", (void*)&local_var);
+    printf("  Physical Address: 0x%llx\n\n", virt_to_phys(&local_var));
+
+    printf("Heap Variable:\n");
+    printf("  Virtual Address : %p\n", (void*)heap_var);
+    printf("  Physical Address: 0x%llx\n", virt_to_phys(heap_var));
+
+    printf("=====================================================\n");
+
+    free(heap_var);
+    return 0;
+}
+
+
+11 : fork()
+
+#include <stdio.h>
+#include <unistd.h>
+
+int main() {
+    // Step 1: Create a new process using fork()
+    pid_t pid = fork();
+
+    // Step 2: Check which process is running
+    if (pid == 0)
+        printf("Child process, PID: %d\n", getpid());
+    else if (pid > 0)
+        printf("Parent process, PID: %d\n", getpid());
+    else
+        printf("Fork failed!\n");
+
+    return 0;
+}
+
+
+12 : Exit, Wait
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main() {
+    pid_t pid = fork(); // Create a new process
+
+    if (pid == 0) {
+        // Child process
+        printf("Child executing...\n");
+        sleep(2); // Optional delay to simulate work
+        printf("Child exiting now.\n");
+        exit(0);  // Terminates the child process
+    } 
+    else if (pid > 0) {
+        // Parent process
+        wait(NULL); // Wait for child to finish
+        printf("Child finished. Parent resuming...\n");
+    } 
+    else {
+        // Fork failed
+        printf("Fork failed!\n");
+    }
+
+    return 0;
+}

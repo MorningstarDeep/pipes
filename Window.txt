@@ -1,0 +1,111 @@
+7 : Viewing Installed Drivers 
+
+# View installed device drivers
+Get-WmiObject Win32_SystemDriver |
+Select-Object Name, State, PathName |
+Format-Table -AutoSize
+
+
+8 : Listing Installed Services 
+
+# Display installed services and their status
+Get-Service |
+Select-Object Name, Status, DisplayName |
+Format-Table -AutoSize
+
+9 : Viewing Registry Activity on an Idle System
+
+@echo off
+echo Starting Process Monitor to capture registry activity...
+procmon /Minimized /Quiet /Backingfile C:\Logs\registry_idle.pml /OnlyRegistry
+timeout /t 10 >nul
+echo Stopping capture...
+procmon /Terminate
+echo Registry activity saved to C:\Logs\registry_idle.pml
+pause
+
+
+10 : Using Process Monitor to Locate App Registry Settings
+
+@echo off
+echo Launching Process Monitor to capture registry changes...
+procmon /Minimized /Quiet /Backingfile C:\Logs\app_registry.pml /OnlyRegistry
+echo Run your application now to capture its registry activity.
+pause
+procmon /Terminate
+echo Capture stopped. Logs saved to C:\Logs\app_registry.pml
+pause
+
+11 : Manually Loading and Unloading Registry Hives
+
+@echo off
+echo -------------------------------
+echo  REGISTRY HIVE LOAD / UNLOAD DEMO
+echo -------------------------------
+
+:: Load hive into HKLM\TestHive
+echo Loading hive into HKLM\TestHive...
+reg load HKLM\TestHive "C:\Users\Public\test.dat"
+
+:: Verify hive load
+echo Checking if hive loaded successfully...
+reg query HKLM\TestHive
+
+pause
+
+:: Display a sample query from the loaded hive
+echo Displaying keys inside HKLM\TestHive...
+reg query HKLM\TestHive /s
+
+pause
+
+:: Unload the hive
+echo Unloading hive...
+reg unload HKLM\TestHive
+
+echo Hive unloaded successfully!
+pause
+
+
+Steps : 
+Using GUI (Regedit):
+
+Press Windows + R, type regedit, and press Enter.
+
+Select HKEY_LOCAL_MACHINE or HKEY_USERS.
+
+Click File → Load Hive....
+
+Browse to a registry file (e.g., C:\Users\Public\test.dat).
+
+Give it a name like “TestHive”.
+
+To unload, select TestHive, then click File → Unload Hive
+
+
+
+
+12 : Viewing Hive Handles using Process Explorer
+
+@echo off
+echo Opening Process Explorer to view Registry Hive Handles...
+start procexp.exe /e
+echo Once open, press Ctrl+F and search for 'NTUSER.DAT' to view hive handles.
+pause
+
+
+
+@echo off
+echo Using GUI:
+
+echo Download and run Process Explorer as Administrator.
+
+echo Press Ctrl + F to open the search dialog.
+
+echo Type NTUSER.DAT or the hive name (e.g., TestHive).
+
+echo The results show which processes have that registry hive handle open.
+
+echo Double-click on the process to view handle properties.
+
+echo Optionally, right-click → Close Handle (for testing only).
